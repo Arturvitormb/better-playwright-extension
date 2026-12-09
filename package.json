@@ -1,6 +1,6 @@
 {
   "name": "better-playwright-extension",
-  "version": "0.6.0-better.1",
+  "version": "0.6.0-better.2",
   "description": "Unofficial fork of the Playwright Extension: AI agents keep working in Chrome tabs that are in the background.",
   "private": true,
   "license": "Apache-2.0",

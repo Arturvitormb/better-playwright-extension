@@ -26,7 +26,8 @@ jobs:
           # Ubuntu 24.04+ blocks the sandbox of a Chromium that is not installed as a system package.
           sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           npx playwright install --with-deps chromium
-          xvfb-run -a npm run test:e2e
+          # three runs in a row, to catch a check that fails only now and then
+          for run in 1 2 3; do xvfb-run -a npm run test:e2e; done
       - name: Zip the extension
         run: cd dist && zip -r ../better-playwright-extension.zip .
       - name: Publish a release for a version tag

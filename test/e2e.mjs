@@ -190,7 +190,7 @@ try {
 
   const click = await tool('browser_click', { element: 'Click me button', target: buttonRef, ref: buttonRef }, 20000);
   const clicked = await browser.evaluate('/agent', `document.getElementById('r').textContent`);
-  check('click in the hidden tab', !click.failed && clicked === 'clicked', `${click.ms} ms${click.failed ? `: ${click.text.slice(0, 160)}` : ''}`);
+  check('click in the hidden tab', !click.failed && clicked === 'clicked', `${click.ms} ms${click.failed ? `: ${click.text.slice(0, 2000)}` : ''}`);
 
   const typing = await tool('browser_type', { element: 'field', target: fieldRef, ref: fieldRef, text: 'hello' }, 20000);
   const typed = await browser.evaluate('/agent', `document.getElementById('i').value`);

@@ -54,14 +54,33 @@ export const HIDDEN_RAF_SCRIPT = `(() => {
     pending.clear();
     for (const cb of callbacks) { try { cb(t); } catch (e) { setTimeout(() => { throw e; }); } }
   };
+  // A page can say it is visible and still get no frames (a tab behind the screencast on Linux, for one):
+  // the frame of Chrome races a timer, and the first one wins.
+  const racing = new Map();
+  const finish = (id, t) => {
+    const entry = racing.get(id);
+    if (!entry) return;
+    racing.delete(id);
+    nativeCaf(entry.native);
+    clearTimeout(entry.timer);
+    try { entry.cb(t); } catch (e) { setTimeout(() => { throw e; }); }
+  };
   g.requestAnimationFrame = cb => {
-    if (g.document && g.document.visibilityState !== 'hidden') return nativeRaf(cb);
     const id = ++lastId;
+    if (g.document && g.document.visibilityState !== 'hidden') {
+      racing.set(id, { cb, native: nativeRaf(t => finish(id, t)), timer: setTimeout(() => finish(id, now()), 100) });
+      return id;
+    }
     pending.set(id, cb);
     if (!running) { running = true; channel.port2.postMessage(0); }
     return id;
   };
-  g.cancelAnimationFrame = id => { if (id > 1e9) pending.delete(id); else nativeCaf(id); };
+  g.cancelAnimationFrame = id => {
+    const entry = racing.get(id);
+    if (entry) { racing.delete(id); nativeCaf(entry.native); clearTimeout(entry.timer); }
+    else if (id > 1e9) pending.delete(id);
+    else nativeCaf(id);
+  };
 })();`;
 
 type Params = { [key: string]: unknown } | undefined;

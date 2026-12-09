@@ -79,13 +79,14 @@ test('detached, it sends nothing on its own', async () => {
 
 test('requestAnimationFrame keeps running while the page is hidden', async () => {
   let nativeCalls = 0;
+  const nativeCallbacks = [];
   const document = { visibilityState: 'hidden' };
   // keeps the channels to close them at the end (an open channel keeps the test running)
   const channels = [];
   const context = vm.createContext({
-    document, setTimeout, performance,
+    document, setTimeout, clearTimeout, performance,
     MessageChannel: class { constructor() { const c = new MessageChannel(); channels.push(c); return c; } },
-    requestAnimationFrame: () => { nativeCalls++; return 1; },
+    requestAnimationFrame: cb => { nativeCalls++; nativeCallbacks.push(cb); return nativeCalls; },
     cancelAnimationFrame: () => {},
   });
   context.globalThis = context;
@@ -102,9 +103,26 @@ test('requestAnimationFrame keeps running while the page is hidden', async () =>
   await new Promise(resolve => setTimeout(resolve, 50));
   assert.equal(ran, false);
 
-  // visible: the requestAnimationFrame of Chrome
+  // visible: the requestAnimationFrame of Chrome, and it runs the callback once
   document.visibilityState = 'visible';
-  context.requestAnimationFrame(() => {});
+  let calls = 0;
+  context.requestAnimationFrame(t => { calls++; assert.equal(t, 123); });
   assert.equal(nativeCalls, 1);
+  nativeCallbacks[0](123);
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(calls, 1);
+
+  // visible but Chrome draws no frame: the timer runs it
+  const late = await new Promise(resolve => context.requestAnimationFrame(resolve));
+  assert.equal(typeof late, 'number');
+  assert.equal(nativeCalls, 2);
+
+  // cancelled while visible: neither runs it
+  ran = false;
+  const visibleId = context.requestAnimationFrame(() => { ran = true; });
+  context.cancelAnimationFrame(visibleId);
+  nativeCallbacks[2](1);
+  await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(ran, false);
   for (const c of channels) c.port1.close();
 });

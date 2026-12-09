@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Better Playwright Extension",
-  "version": "0.6.0.1",
+  "version": "0.6.0.2",
   "description": "Unofficial fork of the Playwright Extension: AI agents keep working in Chrome tabs that are in the background.",
   "permissions": [
     "debugger",
