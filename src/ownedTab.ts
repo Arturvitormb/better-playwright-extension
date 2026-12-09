@@ -12,8 +12,13 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Modified for Better Playwright Extension: the tab stays usable while hidden (see backgroundTab.ts) and
+ * the client learns about the windows that its page opens (Page.windowOpen).
  */
 
+
+import { BackgroundTab } from './backgroundTab';
 
 import type { ClientSession } from './clientSession';
 
@@ -32,6 +37,7 @@ export class OwnedTab {
   private _attached = false;
   private _disposed = false;
   private _lastReannounceTime = 0;
+  private _background = new BackgroundTab((cdpSessionId, method, params) => this._sendRaw(cdpSessionId, method, params));
 
   constructor(tab: chrome.tabs.Tab, session: ClientSession, announce: boolean) {
     this.tabId = tab.id!;
@@ -47,6 +53,7 @@ export class OwnedTab {
       return;
     }
     this._setAttached(true);
+    await this._background.start();
   }
 
   async detach(): Promise<void> {
@@ -55,6 +62,10 @@ export class OwnedTab {
   }
 
   async sendCommand(cdpSessionId: string | undefined, method: string, params?: { [key: string]: unknown }): Promise<unknown> {
+    return await this._background.sendCommand(cdpSessionId, method, params);
+  }
+
+  private async _sendRaw(cdpSessionId: string | undefined, method: string, params?: { [key: string]: unknown }): Promise<any> {
     const target = cdpSessionId ? { tabId: this.tabId, sessionId: cdpSessionId } : { tabId: this.tabId };
     return await chrome.debugger.sendCommand(target, method, params);
   }
@@ -75,8 +86,12 @@ export class OwnedTab {
   }
 
   didReceiveDebuggerEvent(source: chrome.debugger.DebuggerSession, method: string, params?: object): void {
-    if (this._attached)
-      this.session.cdpEvent(source, method, params);
+    if (!this._attached || this._background.swallowEvent(source, method, params))
+      return;
+    // Chrome names the active tab as the opener of a window that a hidden tab opens: remember it here.
+    if (method === 'Page.windowOpen')
+      this.session.expectNewTab(String((params as { url?: string } | undefined)?.url ?? ''));
+    this.session.cdpEvent(source, method, params);
   }
 
   didDetachDebugger(reason: string): void {
@@ -109,6 +124,8 @@ export class OwnedTab {
 
   private _setAttached(attached: boolean): void {
     this._attached = attached;
+    if (!attached)
+      this._background.stop();
     // A detached tab is announced again when the client can attach to it.
     if (!attached)
       this._announced = false;

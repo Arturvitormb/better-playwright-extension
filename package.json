@@ -1,15 +1,17 @@
 {
-  "name": "navegador-agente",
-  "version": "0.6.0-segundo-plano.1",
-  "description": "Cópia da extensão do Playwright que deixa o agente de IA trabalhar em abas do Chrome que estão em segundo plano.",
+  "name": "better-playwright-extension",
+  "version": "0.6.0-better.1",
+  "description": "Unofficial fork of the Playwright Extension: AI agents keep working in Chrome tabs that are in the background.",
   "private": true,
   "license": "Apache-2.0",
   "scripts": {
     "build": "vite build --clearScreen=false",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.ui.json",
-    "test": "npm run typecheck && node --test test/"
+    "test": "npm run typecheck && node --test \"test/*.test.mjs\"",
+    "test:e2e": "node test/e2e.mjs"
   },
   "devDependencies": {
+    "@playwright/mcp": "0.0.86",
     "@types/chrome": "0.2.0",
     "@types/react": "19.2.17",
     "@types/react-dom": "19.2.3",

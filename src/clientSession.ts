@@ -12,6 +12,9 @@
  * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
  * See the License for the specific language governing permissions and
  * limitations under the License.
+ *
+ * Modified for Better Playwright Extension: the session remembers the windows that its pages open
+ * (expectNewTab / takeExpectedTab), so a tab opened by a hidden page still goes to this client.
  */
 
 
@@ -22,8 +25,12 @@ import type { OwnedTab } from './ownedTab';
 import type { TabRegistry } from './tabRegistry';
 import type { SessionOptions } from './types';
 
+// A window that a page of the client opens shows up as a new tab within this time.
+const EXPECTED_TAB_TIMEOUT_MS = 5000;
+
 export class ClientSession {
   readonly options: SessionOptions;
+  private _expectedTabs: { url: string, until: number }[] = [];
   private _channel: Channel;
   private _registry: TabRegistry;
 
@@ -43,6 +50,22 @@ export class ClientSession {
 
   didInitialize(): void {
     this._channel.sendEvent('extension.initialized', []);
+  }
+
+  expectNewTab(url: string): void {
+    this._expectedTabs.push({ url, until: Date.now() + EXPECTED_TAB_TIMEOUT_MS });
+  }
+
+  // True when a page of this client asked for this new tab (Page.windowOpen).
+  takeExpectedTab(tab: chrome.tabs.Tab): boolean {
+    const now = Date.now();
+    this._expectedTabs = this._expectedTabs.filter(expected => expected.until > now);
+    const url = tab.pendingUrl || tab.url || '';
+    const index = this._expectedTabs.findIndex(expected => !url || !expected.url || url === expected.url || url.startsWith(expected.url));
+    if (index === -1)
+      return false;
+    this._expectedTabs.splice(index, 1);
+    return true;
   }
 
   tabClaimed(tab: chrome.tabs.Tab): void {

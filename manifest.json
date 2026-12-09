@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Playwright Extension",
-  "version": "0.6.0",
-  "description": "Connect your browser to AI agents through Playwright MCP server and CLI. Enables AI-driven web testing, debugging, and automation.",
+  "name": "Better Playwright Extension",
+  "version": "0.6.0.1",
+  "description": "Unofficial fork of the Playwright Extension: AI agents keep working in Chrome tabs that are in the background.",
   "permissions": [
     "debugger",
     "activeTab",
@@ -18,7 +18,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Playwright Extension",
+    "default_title": "Better Playwright Extension",
     "default_icon": {
       "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
