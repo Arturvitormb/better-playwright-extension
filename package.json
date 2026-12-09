@@ -1,0 +1,23 @@
+{
+  "name": "navegador-agente",
+  "version": "0.6.0-segundo-plano.1",
+  "description": "Cópia da extensão do Playwright que deixa o agente de IA trabalhar em abas do Chrome que estão em segundo plano.",
+  "private": true,
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "vite build --clearScreen=false",
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.ui.json",
+    "test": "npm run typecheck && node --test test/"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.2.0",
+    "@types/react": "19.2.17",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "6.0.3",
+    "react": "19.2.7",
+    "react-dom": "19.2.7",
+    "typescript": "6.0.3",
+    "vite": "8.1.6",
+    "vite-plugin-static-copy": "3.4.0"
+  }
+}
