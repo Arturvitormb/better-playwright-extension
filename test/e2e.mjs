@@ -55,16 +55,20 @@ const browserProcess = spawn(executable, [
   // makes it treat the window as visible. The person is in another tab, so the tab of the agent is hidden.
   ...(process.env.MINIMIZED === '1' ? [] : ['--disable-backgrounding-occluded-windows']),
   `${base}/person`,
-], { stdio: 'ignore' });
+], { stdio: ['ignore', 'ignore', 'pipe'] });
+let browserOutput = '';
+browserProcess.stderr.on('data', chunk => { browserOutput = (browserOutput + chunk).slice(-3000); });
+let browserExit;
+browserProcess.on('exit', code => { browserExit = code; });
 
 /* Minimal client of the Chrome DevTools Protocol: the test looks at the browser as the person sees it. */
 async function connectBrowser() {
   let wsUrl;
-  for (let i = 0; i < 100 && !wsUrl; i++) {
+  for (let i = 0; i < 150 && !wsUrl && browserExit === undefined; i++) {
     wsUrl = await fetch(`http://127.0.0.1:${debugPort}/json/version`).then(r => r.json()).then(j => j.webSocketDebuggerUrl).catch(() => undefined);
     if (!wsUrl) await sleep(200);
   }
-  if (!wsUrl) throw new Error('Chromium did not start');
+  if (!wsUrl) throw new Error(`Chromium did not start (exit code ${browserExit}):\n${browserOutput}`);
   const ws = new WebSocket(wsUrl);
   await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
   let lastId = 0;

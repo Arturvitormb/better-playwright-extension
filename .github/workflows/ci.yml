@@ -13,8 +13,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: 24
           cache: npm
@@ -23,6 +23,8 @@ jobs:
       - run: npm run build
       - name: End-to-end test (Chromium with the extension, Playwright MCP in background mode)
         run: |
+          # Ubuntu 24.04+ blocks the sandbox of a Chromium that is not installed as a system package.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           npx playwright install --with-deps chromium
           xvfb-run -a npm run test:e2e
       - name: Zip the extension
